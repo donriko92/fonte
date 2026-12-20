@@ -1,0 +1,26 @@
+// Fonte : service worker. Change VERSION à chaque mise en ligne (même valeur que VER dans index.html).
+const VERSION = '2026.12.20-1';
+const CACHE = 'fonte-' + VERSION;
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'fonts/archivo-latin.woff2',
+  'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('fonte-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipWaiting(); });
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (req.mode === 'navigate') {
+    e.respondWith(caches.match('index.html').then(r => r || fetch(req)));
+    return;
+  }
+  e.respondWith(caches.match(req, {ignoreSearch: true}).then(r => r || fetch(req)));
+});
